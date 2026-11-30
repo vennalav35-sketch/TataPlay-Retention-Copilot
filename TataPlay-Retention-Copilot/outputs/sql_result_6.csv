@@ -1,0 +1,7 @@
+plan_name,total_subscribers,churned_subscribers,churn_rate_percentage
+Basic Lite,304,80,26.32
+Basic,521,134,25.72
+Standard,573,131,22.86
+Standard HD,420,86,20.48
+Premium,354,57,16.1
+Premium Plus,228,26,11.4

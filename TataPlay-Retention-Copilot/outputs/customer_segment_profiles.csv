@@ -1,0 +1,5 @@
+customer_segment,subscriber_count,average_tenure,average_monthly_recharge,average_hours_watched,average_support_calls,average_add_ons,churn_rate
+0,851,14.56,396.74,9.85,0.86,0.49,19.0
+1,716,28.46,612.53,23.21,1.27,0.92,11.0
+2,401,36.15,943.11,34.42,1.88,1.9,11.0
+3,432,15.36,423.92,12.16,3.96,0.54,53.0

@@ -1,0 +1,31 @@
+﻿# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary and database journal files
+*.tmp
+*.log
+*.db-journal
+
+# Generated ChromaDB index (recreated by policy_rag.py)
+outputs/policy_chroma_db/

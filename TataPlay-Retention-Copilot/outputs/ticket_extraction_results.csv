@@ -1,0 +1,151 @@
+ticket_id,subscriber_id,recharge_amount_inr,mobile_number,category,issue_keywords
+T0001,TP02169,,,cancellation,['cancel']
+T0002,TP01419,,,billing,['refund']
+T0003,,,,unknown,[]
+T0004,TP01501,,,signal,['signal']
+T0005,,,,signal,['connection']
+T0006,TP01801,,,plan_change,"['plan', 'service']"
+T0007,,,,billing,[]
+T0008,,999.0,,billing,"['recharge', 'deducted']"
+T0009,,,,cancellation,[]
+T0010,,,,plan_change,['channels']
+T0011,TP00236,,,signal,[]
+T0012,TP01509,,,plan_change,['channels']
+T0013,,,,unknown,[]
+T0014,TP00139,,,unknown,[]
+T0015,TP00322,,,plan_change,['plan']
+T0016,TP02074,,,signal,[]
+T0017,TP01832,,,plan_change,['plan']
+T0018,,,,unknown,[]
+T0019,TP01529,,,signal,[]
+T0020,TP00153,,,signal,['connection']
+T0021,,,,plan_change,"['plan', 'upgrade']"
+T0022,,,,billing,[]
+T0023,TP00259,,,plan_change,['channels']
+T0024,TP00974,,,plan_change,['plan']
+T0025,TP01607,,,billing,['refund']
+T0026,,,,billing,['payment']
+T0027,TP00282,,,signal,['connection']
+T0028,,,,cancellation,['cancel']
+T0029,TP02107,,,billing,['payment']
+T0030,TP02135,,,billing,[]
+T0031,,999.0,,billing,"['recharge', 'deducted']"
+T0032,,,,billing,['recharge']
+T0033,,,,plan_change,['channels']
+T0034,TP00916,,,plan_change,"['plan', 'upgrade']"
+T0035,,449.0,,billing,"['recharge', 'deducted']"
+T0036,,,,plan_change,['channels']
+T0037,TP01960,,,signal,['signal']
+T0038,,,,unknown,[]
+T0039,TP02161,,,signal,['connection']
+T0040,,,,unknown,[]
+T0041,TP01253,,,billing,"['recharge', 'plan']"
+T0042,,,,cancellation,[]
+T0043,TP00189,,,billing,['payment']
+T0044,,,,plan_change,['plan']
+T0045,,,,plan_change,['channels']
+T0046,TP00979,,,unknown,['error']
+T0047,TP01639,,,cancellation,['cancel']
+T0048,TP00597,,,unknown,[]
+T0049,TP00782,,,billing,['recharge']
+T0050,TP00507,,,plan_change,['channels']
+T0051,,,,plan_change,['plan']
+T0052,,,,plan_change,['channels']
+T0053,,,,plan_change,"['plan', 'upgrade']"
+T0054,,,,billing,['refund']
+T0055,,,,plan_change,['channels']
+T0056,,,,plan_change,['channels']
+T0057,,,,plan_change,['plan']
+T0058,TP01671,299.0,,billing,"['recharge', 'deducted']"
+T0059,,,,unknown,[]
+T0060,,,,plan_change,['plan']
+T0061,,,,plan_change,['channels']
+T0062,,,,billing,['payment']
+T0063,TP02033,,,unknown,[]
+T0064,TP02094,,,plan_change,"['plan', 'upgrade']"
+T0065,TP00811,449.0,,billing,"['recharge', 'deducted']"
+T0066,TP02255,,,plan_change,['channels']
+T0067,TP02208,,,billing,['recharge']
+T0068,,449.0,,billing,"['recharge', 'deducted']"
+T0069,,,,plan_change,['channels']
+T0070,,,,billing,['recharge']
+T0071,,,,billing,['refund']
+T0072,,,,plan_change,"['plan', 'upgrade']"
+T0073,TP02314,,,cancellation,[]
+T0074,,,,plan_change,"['plan', 'service']"
+T0075,,,,unknown,['error']
+T0076,,,,unknown,[]
+T0077,,,,plan_change,['channels']
+T0078,TP01460,,,signal,['connection']
+T0079,TP00842,,,billing,['recharge']
+T0080,TP02193,,,plan_change,['channels']
+T0081,,,,signal,[]
+T0082,TP00727,,,signal,['connection']
+T0083,TP01158,,,billing,[]
+T0084,,,,plan_change,"['plan', 'upgrade']"
+T0085,TP00663,,,unknown,[]
+T0086,,,,plan_change,"['plan', 'service']"
+T0087,,,,plan_change,['plan']
+T0088,TP00045,,,plan_change,"['plan', 'upgrade']"
+T0089,TP01423,,,billing,['payment']
+T0090,,,,plan_change,"['plan', 'upgrade']"
+T0091,,999.0,,billing,"['recharge', 'deducted']"
+T0092,TP01801,299.0,,billing,"['recharge', 'deducted']"
+T0093,TP02218,,,signal,['signal']
+T0094,,,,cancellation,['cancel']
+T0095,,,,signal,[]
+T0096,,,,billing,[]
+T0097,TP01307,,,billing,[]
+T0098,TP01581,,,unknown,[]
+T0099,,,,billing,['payment']
+T0100,TP01171,,,plan_change,['channels']
+T0101,TP00552,,,plan_change,['channels']
+T0102,TP01370,,,unknown,['error']
+T0103,,,,signal,['signal']
+T0104,,,,unknown,[]
+T0105,TP01672,,,billing,[]
+T0106,,599.0,,billing,"['recharge', 'deducted']"
+T0107,,,,plan_change,['channels']
+T0108,,,,plan_change,['channels']
+T0109,TP01183,,,plan_change,['plan']
+T0110,TP00447,,,signal,"['signal', 'cancel']"
+T0111,TP00821,,,signal,[]
+T0112,,,,cancellation,[]
+T0113,TP01288,,,signal,['signal']
+T0114,,,,plan_change,"['plan', 'service']"
+T0115,,,,signal,['connection']
+T0116,,,,billing,['payment']
+T0117,TP02296,,,plan_change,['channels']
+T0118,,449.0,,billing,"['recharge', 'deducted']"
+T0119,,,,cancellation,['cancel']
+T0120,TP01583,,,billing,[]
+T0121,,,,unknown,[]
+T0122,TP01273,,,plan_change,['channels']
+T0123,TP02331,,,billing,['payment']
+T0124,TP01181,,,unknown,['error']
+T0125,TP01794,,,billing,['payment']
+T0126,,,,billing,['recharge']
+T0127,,,,plan_change,['plan']
+T0128,TP00693,,,plan_change,['channels']
+T0129,,,,plan_change,"['plan', 'service']"
+T0130,,,,billing,['payment']
+T0131,TP01256,,,signal,['connection']
+T0132,TP01092,,,unknown,['error']
+T0133,,,,billing,['refund']
+T0134,,,,unknown,[]
+T0135,,,,signal,['connection']
+T0136,TP02248,,,signal,"['signal', 'cancel']"
+T0137,TP00639,,,cancellation,[]
+T0138,TP00801,599.0,,billing,"['recharge', 'deducted']"
+T0139,TP02382,,,plan_change,['plan']
+T0140,,,,billing,['refund']
+T0141,,,,unknown,[]
+T0142,,,,plan_change,['channels']
+T0143,TP00881,,,unknown,[]
+T0144,,,,signal,['signal']
+T0145,,449.0,,billing,"['recharge', 'deducted']"
+T0146,,,,signal,['connection']
+T0147,TP00659,,,plan_change,['plan']
+T0148,,,,billing,['recharge']
+T0149,,,,plan_change,"['plan', 'upgrade']"
+T0150,TP02338,,,billing,['payment']
