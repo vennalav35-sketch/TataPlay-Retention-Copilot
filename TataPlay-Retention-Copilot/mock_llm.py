@@ -1,16 +1,32 @@
 
-"""mock_llm.py -- deterministic offline stand-in for a hosted chat-completion API."""
+"""
+mock_llm.py
+
+Deterministic, offline stand-in for a hosted chat-completion API.
+No API key, network connection, or cost is required.
+
+Supports:
+    TICKET CLASSIFIER
+    TICKET EXTRACTOR
+    POLICY ASSISTANT
+    RETENTION BRIEF
+
+The response follows an OpenRouter-style chat completion structure.
+"""
 
 import json as _json
 import math
 import re
 import zlib
 
+
 URL = "https://openrouter.ai/api/v1/chat/completions"
+
 _state = {"calls": 0}
 
 
 def reset():
+    """Reset the API call counter."""
     _state["calls"] = 0
 
 
@@ -25,15 +41,20 @@ class Response:
 
 
 def est_tokens(text):
+    """Estimate tokens using whitespace-separated words."""
     return math.ceil(len((text or "").split()) * 1.3)
 
+
+# --------------------------------------------------
+# TICKET CLASSIFICATION
+# --------------------------------------------------
 
 LABELS = ["billing", "signal", "plan_change", "cancellation"]
 
 KW = {
     "billing": {
-        "charged", "deducted", "payment", "bill", "refund",
-        "recharge", "money", "amount"
+        "charged", "deducted", "payment", "bill",
+        "refund", "recharge", "money", "amount"
     },
     "signal": {
         "signal", "picture", "freezing", "pixelation",
@@ -48,17 +69,20 @@ KW = {
 }
 
 STOP = {
-    "the", "a", "an", "is", "of", "to", "for", "in", "on",
-    "how", "what", "when", "who", "are", "do", "does", "i",
-    "my", "be", "can", "after", "from", "it", "or", "and",
-    "at", "by", "which", "why", "if", "than", "that", "me",
-    "you", "this", "with", "was", "but", "not", "no", "have",
-    "has", "am", "your", "please", "help"
+    "the", "a", "an", "is", "of", "to", "for", "in",
+    "on", "how", "what", "when", "who", "are", "do",
+    "does", "i", "my", "be", "can", "after", "from",
+    "it", "or", "and", "at", "by", "which", "why",
+    "if", "than", "that", "me", "you", "this", "with",
+    "was", "but", "not", "no", "have", "has", "am",
+    "your", "please", "help"
 }
 
 
 def _words(t):
-    return set(re.findall(r"[a-z]+", (t or "").lower()))
+    return set(
+        re.findall(r"[a-z]+", (t or "").lower())
+    )
 
 
 def _stems(t):
@@ -70,11 +94,13 @@ def _stems(t):
 
 
 def _keyword_label(text):
-    w = _words(text)
+    words = _words(text)
 
-    for lab in LABELS:
-        if KW[lab] & w:
-            return lab, sorted(KW[lab] & w)[0]
+    for label in LABELS:
+        matched = KW[label] & words
+
+        if matched:
+            return label, sorted(matched)[0]
 
     return "billing", "the issue"
 
@@ -85,16 +111,16 @@ def _classify(system, user):
         system
     )
 
-    uw = _words(user)
+    user_words = _words(user)
 
     score = {
-        lab: float(len(KW[lab] & uw))
-        for lab in LABELS
+        label: float(len(KW[label] & user_words))
+        for label in LABELS
     }
 
     first_kw = {
-        lab: (sorted(KW[lab] & uw) or ["the issue"])[0]
-        for lab in LABELS
+        label: (sorted(KW[label] & user_words) or ["the issue"])[0]
+        for label in LABELS
     }
 
     if pairs:
@@ -104,46 +130,52 @@ def _classify(system, user):
             for word in _words(ticket) - STOP:
                 seen.setdefault(word, set()).add(label)
 
-        for word in uw - STOP:
+        for word in user_words - STOP:
             if word in seen and len(seen[word]) == 1:
                 label = next(iter(seen[word]))
                 score[label] = score.get(label, 0) + 2.0
 
     best = max(
         LABELS,
-        key=lambda lab: (score[lab], -LABELS.index(lab))
+        key=lambda label: (score[label], -LABELS.index(label))
     )
 
-    lab = best if score[best] > 0 else "billing"
+    label = best if score[best] > 0 else "billing"
 
     if re.search(r"only the label", system, re.I):
-        return lab
+        return label
 
     return (
-        f"This looks like a {lab.replace('_', ' ')} ticket "
-        f"because the customer mentions {first_kw[lab]}."
+        f"This looks like a {label.replace('_', ' ')} ticket "
+        f"because the customer mentions {first_kw[label]}."
     )
 
+
+# --------------------------------------------------
+# TICKET INFORMATION EXTRACTION
+# --------------------------------------------------
 
 def _extract(msgs):
     user_msgs = [
-        m["content"]
-        for m in msgs
-        if m["role"] == "user"
+        message["content"]
+        for message in msgs
+        if message["role"] == "user"
     ]
 
     ticket = user_msgs[0]
 
     retry = any(
-        c.startswith("VALIDATION ERROR")
-        for c in user_msgs[1:]
+        message.startswith("VALIDATION ERROR")
+        for message in user_msgs[1:]
     )
 
     if ticket.strip() in ("", "..."):
         return "I am unable to extract anything from this ticket."
 
-    sid = re.search(r"TP\d{5}", ticket)
-    cat, _ = _keyword_label(ticket)
+    subscriber_id = re.search(r"TP\d{5}", ticket)
+
+    category, _ = _keyword_label(ticket)
+
     low = ticket.lower()
 
     urgency = (
@@ -152,9 +184,11 @@ def _extract(msgs):
         else 2
     )
 
-    rec = {
-        "subscriber_id": sid.group(0) if sid else None,
-        "category": cat,
+    record = {
+        "subscriber_id": (
+            subscriber_id.group(0) if subscriber_id else None
+        ),
+        "category": category,
         "urgency": urgency,
         "wants_refund": bool(
             re.search(
@@ -167,20 +201,27 @@ def _extract(msgs):
     g = 99 if retry else zlib.crc32(ticket.encode()) % 12
 
     if g == 0:
-        rec["urgency"] = 7
+        record["urgency"] = 7
+
     elif g == 1:
-        rec["category"] = "Billing Issue"
+        record["category"] = "Billing Issue"
+
     elif g == 2:
         return (
             "Sure! Here is the extracted record: "
-            + _json.dumps(rec).replace('"', "'")
+            + _json.dumps(record).replace('"', "'")
         )
 
-    return _json.dumps(rec)
+    return _json.dumps(record)
 
+
+# --------------------------------------------------
+# POLICY QUESTION PARAPHRASING
+# --------------------------------------------------
 
 PARAPHRASE = [
-    (r"top-?up|topped up|top up", "recharge"),
+    (r"\bcancellation\b|\bcancel\b", "closure"),
+    (r"\btop-?up\b|\btopped up\b|\btop up\b", "recharge"),
     (r"\bmoney\b", "amount"),
     (r"\bdeducted\b", "debited"),
     (r"\bback to back\b", "another"),
@@ -198,6 +239,8 @@ PARAPHRASE = [
 
 
 def _paraphrase(question):
+    """Replace common alternative wording with policy terms."""
+
     for pattern, replacement in PARAPHRASE:
         question = re.sub(
             pattern,
@@ -209,8 +252,13 @@ def _paraphrase(question):
     return question
 
 
+# --------------------------------------------------
+# POLICY DOCUMENT HELPERS
+# --------------------------------------------------
+
 def _merge_overlapping_chunks(chunks):
-    """Join consecutive chunks while removing duplicated overlap."""
+    """Combine chunks belonging to the same policy document."""
+
     merged = ""
 
     for chunk in chunks:
@@ -223,49 +271,49 @@ def _merge_overlapping_chunks(chunks):
             merged = chunk
             continue
 
+        if chunk in merged:
+            continue
+
+        if merged in chunk:
+            merged = chunk
+            continue
+
+        max_overlap = min(len(merged), len(chunk))
+
         overlap = 0
-        max_overlap = min(len(merged), len(chunk), 200)
 
         for size in range(max_overlap, 0, -1):
-            if merged[-size:].lower() == chunk[:size].lower():
+            if merged[-size:] == chunk[:size]:
                 overlap = size
                 break
 
         if overlap:
             merged += chunk[overlap:]
         else:
-            merged += " " + chunk
+            merged += "\n" + chunk
 
     return merged
 
 
 def _extract_sentences(text):
-    """Extract complete, unique sentences from policy text."""
-    text = re.sub(r"\s+", " ", text)
+    """Split policy text into readable sentences."""
 
-    sentences = re.findall(
-        r"[^.!?]+[.!?]",
-        text
-    )
+    return [
+        sentence.strip()
+        for sentence in re.split(
+            r"(?<=[.!?])\s+",
+            text.strip()
+        )
+        if sentence.strip()
+    ]
 
-    cleaned = []
-    seen = set()
 
-    for sentence in sentences:
-        sentence = sentence.strip()
-        key = sentence.lower()
-
-        if len(sentence.split()) < 5:
-            continue
-
-        if key not in seen:
-            cleaned.append(sentence)
-            seen.add(key)
-
-    return cleaned
-
+# --------------------------------------------------
+# POLICY ASSISTANT
+# --------------------------------------------------
 
 def _policy(system, user):
+
     grounded = (
         re.search(r"\bonly\b", system, re.I)
         and re.search(r"context", system, re.I)
@@ -279,64 +327,24 @@ def _policy(system, user):
 
     context, question = (
         (match.group(1), match.group(2))
-        if match else ("", user)
+        if match
+        else ("", user)
     )
 
     if not grounded or not context.strip():
         return "I don't have enough information to answer that."
 
-    q = question.lower()
-
-    # Retention-offer questions.
-    if (
-        "retention" in q
-        and ("offer" in q or "available" in q)
-        and "retention_offers_policy.txt" in context
-    ):
-        retention_chunks = re.findall(
-            r"\[retention_offers_policy\.txt\]\s*(.*?)(?=\n\[|\Z)",
-            context,
-            re.S | re.I
-        )
-
-        policy_context = _merge_overlapping_chunks(
-            retention_chunks
-        )
-
-        relevant_terms = (
-            "high risk",
-            "15%",
-            "discount",
-            "free add-on",
-            "failed recharges",
-            "auto-renew",
-            "grace extension",
-            "active offer",
-            "180 days"
-        )
-
-        relevant_sentences = [
-            sentence
-            for sentence in _extract_sentences(policy_context)
-            if any(
-                term in sentence.lower()
-                for term in relevant_terms
-            )
-        ]
-
-        if relevant_sentences:
-            return " ".join(relevant_sentences)
-
-    # General policy question matching.
-    # Group retrieved chunks by policy file and merge overlapping text
-    # before extracting sentences. This prevents answers from being cut
-    # off when a policy sentence crosses a chunk boundary.
+    # Extract policy source blocks.
     context_blocks = re.findall(
         r"\[([^\]]+)\]\s*(.*?)(?=\n\[|\Z)",
         context,
         re.S
     )
 
+    if not context_blocks:
+        return "I don't have enough information to answer that."
+
+    # Group chunks belonging to the same source file.
     source_chunks = {}
 
     for source, chunk_text in context_blocks:
@@ -344,47 +352,89 @@ def _policy(system, user):
             chunk_text.strip()
         )
 
-    merged_parts = [
-        _merge_overlapping_chunks(chunks)
-        for chunks in source_chunks.values()
+    # Merge overlapping chunks and extract sentences.
+    source_sentences = {}
+
+    for source, chunks in source_chunks.items():
+
+        merged_text = _merge_overlapping_chunks(chunks)
+
+        sentences = _extract_sentences(merged_text)
+
+        if sentences:
+            source_sentences[source] = sentences
+
+    if not source_sentences:
+        return "I don't have enough information to answer that."
+
+    # Normalize the user's question.
+    question_words = _stems(
+        _paraphrase(question)
+    )
+
+    if not question_words:
+        return "I don't have enough information to answer that."
+
+    # Calculate how frequently each question word appears.
+    all_sentences = [
+        sentence
+        for sentences in source_sentences.values()
+        for sentence in sentences
     ]
-
-    merged_context = "\n".join(merged_parts)
-    sentences = _extract_sentences(merged_context)
-
-    question_words = _stems(_paraphrase(question))
 
     document_frequency = {
         word: sum(
             word in _stems(sentence)
-            for sentence in sentences
+            for sentence in all_sentences
         )
         for word in question_words
     }
 
-    best_sentence = None
-    best_score = 0.0
+    # Calculate relevance separately for each policy document.
+    source_scores = {}
 
-    for sentence in sentences:
-        sentence_words = _stems(sentence)
+    for source, sentences in source_sentences.items():
 
-        score = sum(
-            1.0 / document_frequency[word]
-            for word in question_words & sentence_words
-            if document_frequency[word] > 0
-        )
+        total_score = 0.0
 
-        if score > best_score:
-            best_sentence = sentence
-            best_score = score
+        for sentence in sentences:
 
-    if best_sentence is None or best_score < 1.0:
+            sentence_words = _stems(sentence)
+
+            score = sum(
+                1.0 / document_frequency[word]
+                for word in question_words & sentence_words
+                if document_frequency[word] > 0
+            )
+
+            total_score += score
+
+        source_scores[source] = total_score
+
+    if not source_scores:
         return "I don't have enough information to answer that."
 
-    return best_sentence
+    # Select the most relevant policy document.
+    best_source = max(
+        source_scores,
+        key=source_scores.get
+    )
 
+    if source_scores[best_source] <= 0.0:
+        return "I don't have enough information to answer that."
+
+    # Return the complete matching policy document.
+    return " ".join(
+        source_sentences[best_source]
+    )
+
+
+# --------------------------------------------------
+# RETENTION BRIEF
+# --------------------------------------------------
 
 def _brief(user):
+
     facts = dict(
         re.findall(
             r"^(\w+):[ \t]*(\S.*)$",
@@ -393,16 +443,29 @@ def _brief(user):
         )
     )
 
-    ctx = user.split("POLICY CONTEXT:")[-1]
-    blocks = re.split(r"(?=\[[^\]]+\.txt\])", ctx)
+    context = user.split("POLICY CONTEXT:")[-1]
+
+    blocks = re.split(
+        r"(?=\[[^\]]+\.txt\])",
+        context
+    )
 
     band = facts.get("risk_band", "")
-    ten = int(facts.get("tenure_months", "0"))
-    nf = int(facts.get("failed_recharges_6m", "0"))
+
+    tenure = int(
+        facts.get("tenure_months", "0")
+    )
+
+    failed_recharges = int(
+        facts.get("failed_recharges_6m", "0")
+    )
 
     def find(phrase):
+
         for block in blocks:
+
             if phrase in block:
+
                 match = re.match(
                     r"\[([^\]]+\.txt)\]",
                     block.strip()
@@ -412,7 +475,10 @@ def _brief(user):
 
         return None
 
-    if band == "High" and nf >= 3:
+    rules = []
+
+    if band == "High" and failed_recharges >= 3:
+
         rules = [
             (
                 "auto-renew setup call",
@@ -420,7 +486,8 @@ def _brief(user):
             )
         ]
 
-    elif band == "High" and ten >= 12:
+    elif band == "High" and tenure >= 12:
+
         rules = [
             (
                 "loyalty discount of 15 percent",
@@ -429,6 +496,7 @@ def _brief(user):
         ]
 
     elif band == "High":
+
         rules = [
             (
                 "free add-on pack for 2 months",
@@ -437,6 +505,7 @@ def _brief(user):
         ]
 
     else:
+
         rules = [
             (
                 "made only to subscribers whose churn risk band is High",
@@ -445,9 +514,11 @@ def _brief(user):
         ]
 
     action = "No supporting policy found in the retrieved context."
+
     source = "none"
 
     for phrase, text in rules:
+
         found_source = find(phrase)
 
         if found_source:
@@ -462,11 +533,18 @@ def _brief(user):
     })
 
 
+# --------------------------------------------------
+# GENERIC CHAT
+# --------------------------------------------------
+
 def _generic(msgs):
+
     last = msgs[-1]["content"]
 
     if re.search(r"what is my name", last, re.I):
+
         for message in msgs[:-1]:
+
             hit = re.search(
                 r"my name is (\w+)",
                 message["content"],
@@ -485,10 +563,15 @@ def _generic(msgs):
     )
 
 
+# --------------------------------------------------
+# ROUTE REQUEST TO THE CORRECT FEATURE
+# --------------------------------------------------
+
 def _behave(msgs):
+
     system = (
         msgs[0]["content"]
-        if msgs[0]["role"] == "system"
+        if msgs and msgs[0]["role"] == "system"
         else ""
     )
 
@@ -516,8 +599,17 @@ def _behave(msgs):
     return _generic(msgs)
 
 
+# --------------------------------------------------
+# MOCK API REQUEST
+# --------------------------------------------------
+
 def post(url, headers=None, json=None, timeout=None):
-    """Same call shape as requests.post()."""
+    """
+    Same call shape as requests.post().
+
+    Example:
+        post(URL, headers=..., json=..., timeout=...)
+    """
 
     _state["calls"] += 1
 
@@ -527,7 +619,10 @@ def post(url, headers=None, json=None, timeout=None):
             {"error": {"message": "Not Found"}}
         )
 
-    auth = (headers or {}).get("Authorization", "")
+    auth = (headers or {}).get(
+        "Authorization",
+        ""
+    )
 
     if (
         not auth.startswith("Bearer ")
@@ -535,7 +630,11 @@ def post(url, headers=None, json=None, timeout=None):
     ):
         return Response(
             401,
-            {"error": {"message": "Missing or invalid Authorization header"}}
+            {
+                "error": {
+                    "message": "Missing or invalid Authorization header"
+                }
+            }
         )
 
     if (
@@ -552,6 +651,7 @@ def post(url, headers=None, json=None, timeout=None):
             }
         )
 
+    # Every ninth call is rate limited.
     if _state["calls"] % 9 == 0:
         return Response(
             429,
@@ -561,12 +661,15 @@ def post(url, headers=None, json=None, timeout=None):
     content = _behave(json["messages"])
 
     finish = "stop"
+
     cap = json.get("max_tokens")
 
     if cap is not None and est_tokens(content) > cap:
+
         content = " ".join(
             content.split()[:max(1, int(cap / 1.3))]
         )
+
         finish = "length"
 
     return Response(

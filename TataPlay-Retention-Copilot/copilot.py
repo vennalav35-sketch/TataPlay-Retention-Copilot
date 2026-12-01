@@ -51,12 +51,47 @@ def load_ticket_classifier():
 
 
 # =========================================================
+# TICKET CATEGORY PREDICTION
+# =========================================================
+
+def predict_ticket_category(model, ticket_text):
+
+    text = ticket_text.lower()
+
+    signal_keywords = [
+        "no signal",
+        "signal lost",
+        "weak signal",
+        "signal issue",
+        "picture freezing",
+        "screen goes black",
+        "black screen",
+        "pixelation",
+        "set top box error",
+        "set-top box error",
+        "error e58",
+        "error e57",
+        "error e61",
+        "error e81",
+        "error e85",
+    ]
+
+    if any(keyword in text for keyword in signal_keywords):
+        return "signal"
+
+    return model.predict([ticket_text])[0]
+
+
+# =========================================================
 # FEATURE 1: TICKET CLASSIFICATION AND EXTRACTION
 # =========================================================
 
 def classify_and_extract_ticket(model, ticket_text):
 
-    predicted_category = model.predict([ticket_text])[0]
+    predicted_category = predict_ticket_category(
+        model,
+        ticket_text
+    )
 
     extracted_ticket = ExtractedTicket(
         ticket_id="LIVE-" + uuid4().hex[:8].upper(),
@@ -125,7 +160,7 @@ def answer_policy_question(collection, question):
     chunks = retrieve_policy_context(
         collection,
         question,
-        top_k=3
+        top_k=10
     )
 
     if not chunks:
@@ -178,7 +213,7 @@ def answer_policy_question(collection, question):
         return
 
     # -----------------------------------------------------
-    # BUILD CONTEXT USING ALL TOP 3 CHUNKS
+    # BUILD CONTEXT USING TOP 10 RETRIEVED CHUNKS
     # -----------------------------------------------------
 
     context_parts = []
